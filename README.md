@@ -56,15 +56,10 @@ modules/
 2. В конце блокнота выполнить:
 
 ```python
-# 1. Запустить конвейер с модулем студента
-os.environ['KG_FACTS_DIR'] = FACTS
-pipeline.setup(student_modules=os.path.join(WORK, 'modules'))
-pipeline.run_corpus(BASE, FACTS, redo=['extract_concepts'])
-
-# 2. Показать результат (понятия, теоремы, теоремы с контекстом)
-import sys; sys.path.insert(0, os.path.join(WORK, 'modules'))
-from show_m09 import show
+from show_m09 import show, compare_keybert
 show(FACTS)
+table = compare_keybert(BASE, FACTS)
+table
 ```
 
 Результат каждой статьи сохраняется в `FACTS/extract_concepts/<id статьи>.json`.
