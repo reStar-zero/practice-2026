@@ -108,6 +108,8 @@ def _context(text: str, start: int, end: int, window: int = 1500) -> str:
 # Окончания, по которым одиночное слово считается прилагательным/падежной формой, а не понятием.
 _ADJ_ENDINGS = ("ый", "ой", "ая", "яя", "ое", "ее", "ые", "ым", "им", "ом", "ыми", "ими")
 
+MODEL_THRESHOLD = 0.92   # порог близости для поиска по смыслу (у e5 случайные пары дают ~0.8, поэтому порог высокий)
+
 CORPUS_VOCAB: dict = {}
 VOCAB_VECTORS = None
 VOCAB_IRIS: list = []
@@ -130,6 +132,12 @@ def _poor_concept(key: str, orig: str) -> bool:
         return True
     words = WORD.findall(orig)
     if not words:
+        return True
+    if re.search(r"(?<!\w)[А-Яа-яЁёA-Za-z]\.", orig):            # инициалы: «к. с. вишневецкий»
+        return True
+    if len(words) > 1 and any(len(w) == 1 for w in words):         # одиночная буква из формулы: «разложением x»
+        return True
+    if len(words) > 4:                                             # обрывок предложения, а не понятие
         return True
     if len(words) == 1:
         w = words[0].lower()
@@ -333,13 +341,13 @@ def extract_concepts(doc: Doc, ctx: Context) -> Facts:
         best_js = np.argmax(sims, axis=1)
         best_scores = sims[np.arange(len(sims)), best_js]
         for idx, (j, score) in enumerate(zip(best_js, best_scores)):
-            if score >= 0.88:
+            if score >= MODEL_THRESHOLD:
                 para_found[batch_para_idx[idx]].add((VOCAB_IRIS[int(j)], "model", round(float(score), 2)))
 
     for i, found in enumerate(para_found):
         for c, method, conf in found:
             facts.add(paragraph_id(i), "moc:mentionsConcept", c, method=method, confidence=conf)
-            freq[c] += 1
+            freq[c] += 1.0 if method == "rule" else 0.5   # точное совпадение весит больше, чем «по смыслу»
 
     # --- главные понятия статьи (до 8 по частоте) ---------------------------------------
     for c, _ in freq.most_common(8):
