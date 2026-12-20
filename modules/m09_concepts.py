@@ -105,6 +105,19 @@ def _context(text: str, start: int, end: int, window: int = 1500) -> str:
     return out.replace(_MARK_L, "[[").replace(_MARK_R, "]]")
 
 
+# Куда класть пометки к теореме. Проверка контракта (mathkg.check) пропускает только свойства из онтологии,
+# поэтому rdfs:comment использовать нельзя. Тип пометки узнаётся по началу строки.
+COMMENT_PRED = (
+    ("Контекст", "scilibreco:usageNote"),
+    ("Пояснение", "scilibreco:hasDescription"),
+    ("Источник", "moc:citesBibliographicReference"),
+)
+
+
+def _comment_pred(text: str) -> str:
+    return next((pred for start, pred in COMMENT_PRED if text.startswith(start)), "scilibreco:usageNote")
+
+
 # Окончания, по которым одиночное слово считается прилагательным/падежной формой, а не понятием.
 _ADJ_ENDINGS = ("ый", "ой", "ая", "яя", "ое", "ее", "ые", "ым", "им", "ом", "ыми", "ими")
 
@@ -332,7 +345,7 @@ def extract_concepts(doc: Doc, ctx: Context) -> Facts:
         facts.add(s, "rdf:type", "moc:MathematicalStatement")
         facts.add(s, "rdfs:label", rec["label"], literal=True)
         for c in rec["ctx"] + rec["expl"] + rec["src"]:
-            facts.add(s, "rdfs:comment", c, literal=True)
+            facts.add(s, _comment_pred(c), c, literal=True)
 
     # --- поиск по смыслу ----------------------------------------------------------------
     if enc is not None and batch_candidates:

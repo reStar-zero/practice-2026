@@ -14,6 +14,10 @@
 """
 import glob, json, os, re, textwrap
 
+# свойства, в которых модуль хранит контекст, пояснение и источник (rdfs:comment оставлен для старых файлов)
+COMMENT_PREDS = {'scilibreco:usageNote', 'scilibreco:hasDescription',
+                 'moc:citesBibliographicReference', 'rdfs:comment'}
+
 
 def show(FACTS, max_ctx=2):
     MAX_CTX_SHOWN = max_ctx
@@ -27,7 +31,7 @@ def show(FACTS, max_ctx=2):
         for r in d['relations']:
             if r['pred'] == 'rdfs:label':
                 labels[r['subj']] = r['obj']
-            elif r['pred'] == 'rdfs:comment':
+            elif r['pred'] in COMMENT_PREDS:
                 comments.setdefault(r['subj'], []).append(r['obj'])
 
         concepts = list(dict.fromkeys(
